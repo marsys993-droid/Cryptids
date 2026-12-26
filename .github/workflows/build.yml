@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -18,17 +18,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Build mod
-        run: gradle build
+      - name: Build Cryptids
+        run: gradle -p cryptid_mod build
 
-      - name: Upload JAR
+      - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Cryptids-Mod
-          path: build/libs/*.jar
+          name: Cryptids-Mod-1.21.11
+          path: cryptid_mod/build/libs/*.jar
+          if-no-files-found: error
