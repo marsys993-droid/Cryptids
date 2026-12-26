@@ -13,35 +13,45 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Check project files
+      - name: Extract ZIP archive
         run: |
-          echo "Repository contents:"
-          ls -la
-          echo "Searching for Gradle files:"
-          find . -maxdepth 4 \( -name build.gradle -o -name build.gradle.kts -o -name settings.gradle -o -name settings.gradle.kts \)
+          sudo apt-get update
+          sudo apt-get install -y unzip
 
-      - name: Build Cryptids
+          mkdir extracted
+
+          find . -maxdepth 2 -type f -name "*.zip" \
+            -not -path "./.git/*" \
+            -exec unzip -o {} -d extracted \;
+
+          echo "Extracted files:"
+          find extracted -maxdepth 4 -type f | head -100
+
+      - name: Find and build Gradle project
         run: |
-          if [ -f cryptid_mod/build.gradle ]; then
-            gradle -p cryptid_mod build
-          elif [ -f build.gradle ]; then
-            gradle build
-          else
-            echo "ERROR: build.gradle not found!"
+          BUILD_FILE=$(find extracted -name build.gradle -o -name build.gradle.kts | head -1)
+
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: Gradle project not found in ZIP!"
             exit 1
           fi
 
-      - name: Upload compiled JAR
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
+
+          echo "Building project in: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
+          gradle build
+
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Cryptids-Mod-1.21.11
-          path: |
-            cryptid_mod/build/libs/*.jar
-            build/libs/*.jar
+          name: Cryptids-Mod
+          path: extracted/**/build/libs/*.jar
           if-no-files-found: error
